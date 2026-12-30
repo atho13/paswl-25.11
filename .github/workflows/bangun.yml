@@ -63,12 +63,10 @@ jobs:
           python3 - << 'EOF'
           import os, re, time
           from deep_translator import GoogleTranslator
-
           target_dir = "openwrt/feeds/passwall/luci-app-passwall/root"
           zh_pattern = re.compile(r'[\u4e00-\u9fff]+[^\n"\'`]*')
           unique_phrases = set()
           file_list = []
-
           for root, _, files in os.walk(target_dir):
               for f in files:
                   if f.endswith(('.sh', '.lua', '.htm', '.js')):
@@ -79,13 +77,10 @@ jobs:
                       if matches:
                           file_list.append(path)
                           unique_phrases.update(matches)
-
           phrases = sorted(unique_phrases, key=len, reverse=True)
           print(f"Found {len(phrases)} unique Chinese phrases across {len(file_list)} files.")
-
           translator = GoogleTranslator(source='zh-CN', target='en')
           trans_map = {}
-
           for i in range(0, len(phrases), 30):
               batch = phrases[i:i+30]
               joined = "\n".join(batch)
@@ -101,7 +96,6 @@ jobs:
                       break
                   except Exception:
                       time.sleep(3 * (attempt + 1))
-
           for path in file_list:
               with open(path, 'r', encoding='utf-8', errors='ignore') as fp:
                   content = fp.read()
@@ -110,7 +104,6 @@ jobs:
                       content = content.replace(orig, tr)
               with open(path, 'w', encoding='utf-8') as fp:
                   fp.write(content)
-
           print("Translation completed.")
           EOF
 
