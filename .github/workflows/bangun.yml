@@ -44,7 +44,10 @@ jobs:
       - name: Download & Extract OpenWrt SDK (x86_64)
         run: |
           sudo apt-get install -qq -y aria2
-          aria2c -x 8 -s 8 --connect-timeout=20 --timeout=30 -m 3 "https://${{ env.OWRT_DL }}/${{ matrix.sdk_path }}" -o sdk.tar.zst
+          until aria2c -c -x 4 -s 4 --connect-timeout=15 --timeout=20 --retry-wait=3 -m 10 "https://${{ env.OWRT_DL }}/${{ matrix.sdk_path }}" -o sdk.tar.zst; do
+            echo "Connection dropped, resuming download..."
+            sleep 3
+          done
           mkdir -p openwrt
           echo "Extracting SDK..."
           tar --zstd -xf sdk.tar.zst -C openwrt --strip-components=1
