@@ -19,7 +19,7 @@ env:
 jobs:
   build_luci_passwall:
     name: Build for OpenWrt ${{ matrix.openwrt_ver }} (${{ matrix.pkg_ext }})
-    runs-on: ubuntu-latest
+    runs-on:  ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
@@ -131,8 +131,9 @@ jobs:
           CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Xray=n
           EOF
 
-          make defconfig FORCE=1
-          make package/luci-app-passwall/compile -j1 V=s FORCE=1
+          export FORCE=1
+          make defconfig
+          make package/luci-app-passwall/compile -j1 V=s
 
       - name: Collect compiled package
         run: |
