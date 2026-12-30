@@ -26,7 +26,8 @@ jobs:
         include:
           - openwrt_ver: "24.10"
             pkg_ext: "ipk"
-            sdk_path: "releases/24.10.0/targets/x86/64/openwrt-sdk-24.10.0-x86-64_gcc-13.3.0_musl.Linux-x86_64.tar.zst"
+            sdk_path: "releases/24.10.1/targets/x86/64/openwrt-sdk-24.10.1-x86-64_gcc-13.3.0_musl.Linux-x86_64.tar.zst"
+
           - openwrt_ver: "25.12"
             pkg_ext: "apk"
             sdk_path: "releases/25.12.0/targets/x86/64/openwrt-sdk-25.12.0-x86-64_gcc-14.3.0_musl.Linux-x86_64.tar.zst"
@@ -130,8 +131,8 @@ jobs:
           CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Xray=n
           EOF
 
-          make defconfig
-          make package/luci-app-passwall/compile -j1 V=s
+          make defconfig FORCE=1
+          make package/luci-app-passwall/compile -j1 V=s FORCE=1
 
       - name: Collect compiled package
         run: |
