@@ -9,11 +9,11 @@ on:
         required: false
         default: 'false'
 env:
+env:
   TZ: Asia/Shanghai
-  passwall: ${{ github.repository }}
-  packages: xiaorouji/openwrt-passwall-packages
-  package_names: "chinadns-ng dns2socks geoview hysteria ipt2socks microsocks naiveproxy tcping trojan-plus tuic-client shadowsocks-rust shadowsocksr-libev simple-obfs sing-box v2ray-geodata v2ray-plugin xray-core xray-plugin shadow-tls"
-
+  passwall: Openwrt-Passwall/openwrt-passwall
+  passwall_tag: "25.12.25-1"
+  packages: Openwrt-Passwall/openwrt-passwall-packages
 
 jobs:
   job_check:
@@ -25,10 +25,10 @@ jobs:
       prerelease: ${{ steps.check_version.outputs.prerelease }}
     steps:
       - name: Checkout
-        uses: actions/checkout@main
+        uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-          ref: ${{ github.ref_name }}
+          repository: ${{ env.passwall }}
+          ref: ${{ env.passwall_tag }}
 
       - name: Check version
         id: check_version
@@ -118,7 +118,7 @@ jobs:
 
           cat > feeds.conf.default << EOF
           src-git passwall_packages https://github.com/xiaorouji/openwrt-passwall-packages.git;main
-          src-git passwall https://github.com/${{ env.passwall }}.git;${{ github.ref_name }}
+          src-git passwall https://github.com/${{ env.passwall }}.git;${{ env.passwall_tag }}
           src-git base https://github.com/openwrt/openwrt.git;openwrt-${{ matrix.sdk_ver }}
           src-git packages https://github.com/openwrt/packages.git;openwrt-${{ matrix.sdk_ver }}
           src-git luci https://github.com/openwrt/luci.git;openwrt-${{ matrix.luci_ver }}
@@ -193,18 +193,20 @@ jobs:
       matrix:
         include:
           - platform: x86_64
-            url_sdk: https://downloads.openwrt.org/releases/24.10.1/targets/x86/64/openwrt-sdk-24.10.1-x86-64_gcc-13.3.0_musl.Linux-x86_64.tar.zst
+            url_sdk: https://downloads.openwrt.org/releases/24.10.5/targets/x86/64/openwrt-sdk-24.10.5-x86-64_gcc-13.3.0_musl.Linux-x86_64.tar.zst
+            sdk_ver: "24.10"
+
+          - platform: x86_64_owrt25
+            url_sdk: https://downloads.openwrt.org/releases/25.12.5/targets/x86/64/openwrt-sdk-25.12.5-x86-64_gcc-13.3.0_musl.Linux-x86_64.tar.zst
+            sdk_ver: "25.12"
+
+          - platform: aarch64_generic
+            url_sdk: https://downloads.openwrt.org/releases/24.10.5/targets/armsr/armv8/openwrt-sdk-24.10.5-armsr-armv8_gcc-13.3.0_musl.Linux-x86_64.tar.zst
             sdk_ver: "24.10"
 
           - platform: aarch64_generic
-            url_sdk: https://downloads.openwrt.org/releases/24.10.1/targets/rockchip/armv8/openwrt-sdk-24.10.1-rockchip-armv8_gcc-13.3.0_musl.Linux-x86_64.tar.zst
-            sdk_ver: "24.10"
-
-          - platform: aarch64_cortex-a53
-            url_sdk: https://downloads.openwrt.org/releases/24.10.1/targets/mvebu/cortexa53/openwrt-sdk-24.10.1-mvebu-cortexa53_gcc-13.3.0_musl.Linux-x86_64.tar.zst
-            sdk_ver: "24.10"
-
-
+            url_sdk: https://downloads.openwrt.org/releases/25.12.5/targets/armsr/armv8/openwrt-sdk-25.12.5-armsr-armv8_gcc-13.3.0_musl.Linux-x86_64.tar.zst86_64.tar.zst
+            sdk_ver: "25.12"
 
     steps:
       - name: Initialization ${{ matrix.platform }} compile environment
@@ -226,7 +228,7 @@ jobs:
       - name: ${{ matrix.platform }} sdk download
         run: |
           wget ${{ matrix.url_sdk }}
-          file_name=$(echo ${{matrix.url_sdk}} | awk -F/ '{print $NF}')
+          file_name=$(echo {matrix.url_sdk}} | awk -F/ '{print $NF}')
           mkdir sdk
           if [[ $file_name == *.tar.xz ]]; then
             tar -xJf $file_name -C ./sdk --strip-components=1
@@ -247,7 +249,7 @@ jobs:
           cd sdk
           cat > feeds.conf.default << EOF
           src-git passwall_packages https://github.com/xiaorouji/openwrt-passwall-packages.git;main
-          src-git passwall https://github.com/${{ env.passwall }}.git;${{ github.ref_name }}
+          src-git passwall https://github.com/${{ env.passwall }}.git;${{ env.passwall_tag }}
           src-git base https://github.com/openwrt/openwrt.git;openwrt-${{ matrix.sdk_ver }}
           src-git packages https://github.com/openwrt/packages.git;openwrt-${{ matrix.sdk_ver }}
           src-git luci https://github.com/openwrt/luci.git;openwrt-${{ matrix.sdk_ver }}
