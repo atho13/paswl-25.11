@@ -1,4 +1,4 @@
-name: Build luci-app-passwall 25.12.25-1 (IPK & APK)
+name: Build luci-app-passwall 25.12.25-1 EN (SDK Fast Build)
 
 on:
   workflow_dispatch:
@@ -14,21 +14,22 @@ env:
   PW_OWNER: "Openwrt-Passwall"
   PW_LUCI_REPO: "openwrt-passwall.git"
   PW_PKG_REPO: "openwrt-passwall-packages.git"
-  OWRT_OWNER: "openwrt"
-  OWRT_REPO: "openwrt.git"
+  OWRT_DL: "downloads.openwrt.org"
 
 jobs:
   build_luci_passwall:
-    name: Build for OpenWrt ${{ matrix.openwrt_branch }} (${{ matrix.pkg_ext }})
+    name: Build for OpenWrt ${{ matrix.openwrt_ver }} (${{ matrix.pkg_ext }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - openwrt_branch: "openwrt-24.10"
+          - openwrt_ver: "24.10"
             pkg_ext: "ipk"
-          - openwrt_branch: "openwrt-25.12"
+            sdk_path: "releases/24.10.0/targets/x86/64/openwrt-sdk-24.10.0-x86-64_gcc-13.3.0_musl.Linux-x86_64.tar.zst"
+          - openwrt_ver: "25.12"
             pkg_ext: "apk"
+            sdk_path: "releases/25.12.0/targets/x86/64/openwrt-sdk-25.12.0-x86-64_gcc-14.3.0_musl.Linux-x86_64.tar.zst"
 
     steps:
       - name: Checkout repository
@@ -36,22 +37,14 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo -E rm -rf /usr/share/dotnet /etc/mysql /etc/php /usr/local/lib/android
           sudo -E apt-get -qq update
-          sudo -E apt-get -qq install -y ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
-            bzip2 ccache clang cmake cpio curl device-tree-compiler ecj fastjar flex gawk gettext gcc-multilib \
-            g++-multilib git gnutls-dev gperf haveged help2man intltool lib32gcc-s1 libc6-dev-i386 libelf-dev \
-            libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libpython3-dev \
-            libreadline-dev libssl-dev libtool libyaml-dev libz-dev lld llvm lrzsz mkisofs msmtp nano \
-            ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-ply python3-docutils \
-            python3-pyelftools qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo uglifyjs \
-            upx-ucl unzip vim wget xmlto xxd zlib1g-dev zstd
-          sudo -E apt-get -qq autoremove --purge
-          sudo -E apt-get -qq clean
+          sudo -E apt-get -qq install -y build-essential ccache ecj fastjar file g++ gawk gettext git java-propose-classpath libelf-dev libncurses5-dev libncursesw5-dev libssl-dev python3 python3-pip python3-setuptools python3-dev rsync subversion swig time unzip wget xsltproc zlib1g-dev zstd
 
-      - name: Clone OpenWrt source (${{ matrix.openwrt_branch }})
+      - name: Download & Extract OpenWrt SDK (x86_64)
         run: |
-          git clone --depth 1 -b ${{ matrix.openwrt_branch }} https://${{ env.GH_HOST }}/${{ env.OWRT_OWNER }}/${{ env.OWRT_REPO }} openwrt
+          wget -q "https://${{ env.OWRT_DL }}/${{ matrix.sdk_path }}" -O sdk.tar.zst
+          mkdir -p openwrt
+          tar --zstd -xf sdk.tar.zst -C openwrt --strip-components=1
 
       - name: Configure feeds & lock Passwall ${{ github.event.inputs.passwall_tag }}
         run: |
@@ -60,13 +53,12 @@ jobs:
           echo "src-git passwall_packages https://${{ env.GH_HOST }}/${{ env.PW_OWNER }}/${{ env.PW_PKG_REPO }};main" >> feeds.conf
           echo "src-git passwall https://${{ env.GH_HOST }}/${{ env.PW_OWNER }}/${{ env.PW_LUCI_REPO }};${{ github.event.inputs.passwall_tag }}" >> feeds.conf
 
-          cat feeds.conf
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
       - name: Translate Passwall runtime logs (Chinese to English)
         run: |
-          pip3 install -q deep-translator
+          pip3 install -q --break-system-packages deep-translator
           python3 - << 'EOF'
           import os, re, time
           from deep_translator import GoogleTranslator
@@ -88,7 +80,7 @@ jobs:
                           unique_phrases.update(matches)
 
           phrases = sorted(unique_phrases, key=len, reverse=True)
-          print(f"Ditemukan {len(phrases)} frasa unik di {len(file_list)} file.")
+          print(f"Found {len(phrases)} unique Chinese phrases across {len(file_list)} files.")
 
           translator = GoogleTranslator(source='zh-CN', target='en')
           trans_map = {}
@@ -106,7 +98,7 @@ jobs:
                           for orig in batch:
                               trans_map[orig] = translator.translate(orig).replace('"', '\\"').strip()
                       break
-                  except Exception as e:
+                  except Exception:
                       time.sleep(3 * (attempt + 1))
 
           for path in file_list:
@@ -118,15 +110,13 @@ jobs:
               with open(path, 'w', encoding='utf-8') as fp:
                   fp.write(content)
 
-          print("Penerjemahan selesai.")
+          print("Translation completed.")
           EOF
-          
+
       - name: Configure & Compile luci-app-passwall
         run: |
           cd openwrt
           cat > .config << EOF
-          CONFIG_TARGET_x86=y
-          CONFIG_TARGET_x86_64=y
           CONFIG_ALL_NONSHARED=n
           CONFIG_ALL_KMODS=n
           CONFIG_ALL=n
@@ -135,11 +125,12 @@ jobs:
           CONFIG_PACKAGE_luci-app-passwall=m
           CONFIG_PACKAGE_luci-app-passwall_Iptables_Transparent_Proxy=y
           CONFIG_PACKAGE_luci-app-passwall_Nftables_Transparent_Proxy=y
+          CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Geoview=n
+          CONFIG_PACKAGE_luci-app-passwall_INCLUDE_SingBox=n
+          CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Xray=n
           EOF
 
           make defconfig
-          make tools/install -j$(nproc)
-          make toolchain/install -j$(nproc)
           make package/luci-app-passwall/compile -j1 V=s
 
       - name: Collect compiled package
@@ -148,8 +139,8 @@ jobs:
           find openwrt/bin/packages/ -name "luci-app-passwall*.${{ matrix.pkg_ext }}" -exec cp {} output/ \;
           ls -lh output/
 
-      - name: Upload Artifact (${{ matrix.openwrt_branch }})
+      - name: Upload Artifact (${{ matrix.openwrt_ver }})
         uses: actions/upload-artifact@v4
         with:
-          name: luci-app-passwall-${{ github.event.inputs.passwall_tag }}-${{ matrix.openwrt_branch }}
+          name: luci-app-passwall-${{ github.event.inputs.passwall_tag }}-EN-openwrt-${{ matrix.openwrt_ver }}
           path: output/*
