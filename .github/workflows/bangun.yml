@@ -135,15 +135,12 @@ jobs:
           CONFIG_PACKAGE_luci-app-passwall=m
           CONFIG_PACKAGE_luci-app-passwall_Iptables_Transparent_Proxy=y
           CONFIG_PACKAGE_luci-app-passwall_Nftables_Transparent_Proxy=y
-          CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Geoview=y
-          CONFIG_PACKAGE_luci-app-passwall_INCLUDE_SingBox=y
-          CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Xray=y
           EOF
 
           make defconfig
           make tools/install -j$(nproc)
           make toolchain/install -j$(nproc)
-          make package/luci-app-passwall/compile -j$(nproc) V=s
+          make package/luci-app-passwall/compile -j1 V=s
 
       - name: Collect compiled package
         run: |
