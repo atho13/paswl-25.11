@@ -64,6 +64,63 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
+      - name: Translate Passwall runtime logs (Chinese to English)
+        run: |
+          pip3 install -q deep-translator
+          python3 - << 'EOF'
+          import os, re, time
+          from deep_translator import GoogleTranslator
+
+          target_dir = "openwrt/feeds/passwall/luci-app-passwall/root"
+          zh_pattern = re.compile(r'[\u4e00-\u9fff]+[^\n"\'`]*')
+          unique_phrases = set()
+          file_list = []
+
+          for root, _, files in os.walk(target_dir):
+              for f in files:
+                  if f.endswith(('.sh', '.lua', '.htm', '.js')):
+                      path = os.path.join(root, f)
+                      with open(path, 'r', encoding='utf-8', errors='ignore') as fp:
+                          content = fp.read()
+                      matches = zh_pattern.findall(content)
+                      if matches:
+                          file_list.append(path)
+                          unique_phrases.update(matches)
+
+          phrases = sorted(unique_phrases, key=len, reverse=True)
+          print(f"Ditemukan {len(phrases)} frasa unik di {len(file_list)} file.")
+
+          translator = GoogleTranslator(source='zh-CN', target='en')
+          trans_map = {}
+
+          for i in range(0, len(phrases), 30):
+              batch = phrases[i:i+30]
+              joined = "\n".join(batch)
+              for attempt in range(3):
+                  try:
+                      res = translator.translate(joined).split("\n")
+                      if len(res) == len(batch):
+                          for orig, tr in zip(batch, res):
+                              trans_map[orig] = tr.replace('"', '\\"').strip()
+                      else:
+                          for orig in batch:
+                              trans_map[orig] = translator.translate(orig).replace('"', '\\"').strip()
+                      break
+                  except Exception as e:
+                      time.sleep(3 * (attempt + 1))
+
+          for path in file_list:
+              with open(path, 'r', encoding='utf-8', errors='ignore') as fp:
+                  content = fp.read()
+              for orig, tr in trans_map.items():
+                  if tr:
+                      content = content.replace(orig, tr)
+              with open(path, 'w', encoding='utf-8') as fp:
+                  fp.write(content)
+
+          print("Penerjemahan selesai.")
+          EOF
+          
       - name: Configure & Compile luci-app-passwall
         run: |
           cd openwrt
