@@ -43,9 +43,12 @@ jobs:
 
       - name: Download & Extract OpenWrt SDK (x86_64)
         run: |
-          wget -q "https://${{ env.OWRT_DL }}/${{ matrix.sdk_path }}" -O sdk.tar.zst
+          sudo apt-get install -qq -y aria2
+          aria2c -x 8 -s 8 --connect-timeout=20 --timeout=30 -m 3 "https://${{ env.OWRT_DL }}/${{ matrix.sdk_path }}" -o sdk.tar.zst
           mkdir -p openwrt
+          echo "Extracting SDK..."
           tar --zstd -xf sdk.tar.zst -C openwrt --strip-components=1
+          echo "SDK extracted successfully."
 
       - name: Configure feeds & lock Passwall ${{ github.event.inputs.passwall_tag }}
         run: |
