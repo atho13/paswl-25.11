@@ -10,8 +10,12 @@ on:
 
 env:
   TZ: Asia/Jayapura
-  PASSWALL_REPO: https://github.com
-  PACKAGES_REPO: https://github.com
+  GH_HOST: "github.com"
+  PW_OWNER: "Openwrt-Passwall"
+  PW_LUCI_REPO: "openwrt-passwall.git"
+  PW_PKG_REPO: "openwrt-passwall-packages.git"
+  OWRT_OWNER: "openwrt"
+  OWRT_REPO: "openwrt.git"
 
 jobs:
   build_luci_passwall:
@@ -47,15 +51,16 @@ jobs:
 
       - name: Clone OpenWrt source (${{ matrix.openwrt_branch }})
         run: |
-          git clone --depth 1 -b ${{ matrix.openwrt_branch }} https://github.com openwrt
+          git clone --depth 1 -b ${{ matrix.openwrt_branch }} https://${{ env.GH_HOST }}/${{ env.OWRT_OWNER }}/${{ env.OWRT_REPO }} openwrt
 
       - name: Configure feeds & lock Passwall ${{ github.event.inputs.passwall_tag }}
         run: |
           cd openwrt
           cp feeds.conf.default feeds.conf
-          echo "src-git passwall_packages ${{ env.PACKAGES_REPO }};main" >> feeds.conf
-          echo "src-git passwall ${{ env.PASSWALL_REPO }};${{ github.event.inputs.passwall_tag }}" >> feeds.conf
+          echo "src-git passwall_packages https://${{ env.GH_HOST }}/${{ env.PW_OWNER }}/${{ env.PW_PKG_REPO }};main" >> feeds.conf
+          echo "src-git passwall https://${{ env.GH_HOST }}/${{ env.PW_OWNER }}/${{ env.PW_LUCI_REPO }};${{ github.event.inputs.passwall_tag }}" >> feeds.conf
 
+          cat feeds.conf
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
