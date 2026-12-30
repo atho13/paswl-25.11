@@ -1,4 +1,3 @@
-
 name: "Test compile with openwrt sdk"
 on:
   repository_dispatch:
