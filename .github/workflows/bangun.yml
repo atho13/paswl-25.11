@@ -59,7 +59,7 @@ jobs:
 
       - name: Translate Passwall runtime logs (Chinese to English)
         run: |
-          pip3 install -q --break-system-packages deep-translator
+          pip3 install -q deep-translator
           python3 - << 'EOF'
           import os, re, time
           from deep_translator import GoogleTranslator
